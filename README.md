@@ -33,4 +33,7 @@ BlockSeconds int
 // RememberSeconds defines for how many seconds information about an IP
 // should be cached after it was last seen.
 RememberSeconds int
+
+// A list of IP prefixes to exclude from blocking.
+ExcludePrefixes []netip.Prefix
 ```

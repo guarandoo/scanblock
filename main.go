@@ -46,6 +46,9 @@ type Config struct {
 	// RememberSeconds defines for how many seconds information about an IP
 	// should be cached after it was last seen.
 	RememberSeconds int
+
+	// A list of IP prefixes to exclude from blocking.
+	ExcludePrefixes []netip.Prefix
 }
 
 // CreateConfig creates the default plugin configuration.
@@ -144,6 +147,13 @@ func (sb *ScanBlock) check(r *http.Request) (entry *CacheEntry, ok bool) {
 	// Ignore private IPs if blocking them is not enabled.
 	if !sb.config.BlockPrivate && remoteIP.IsPrivate() {
 		return nil, false
+	}
+
+	remoteIP = remoteIP.Unmap()
+	for _, prefix := range sb.config.ExcludePrefixes {
+		if prefix.Contains(remoteIP) {
+			return nil, false
+		}
 	}
 
 	// Get entry from cache.
