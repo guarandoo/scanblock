@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"time"
 )
@@ -129,8 +130,8 @@ func (sb *ScanBlock) check(r *http.Request) (entry *CacheEntry, ok bool) {
 	}
 
 	// Parse remote IP address.
-	remoteIP := net.ParseIP(host)
-	if remoteIP == nil {
+	remoteIP, err := netip.ParseAddr(host)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "scanblock plugin failed to parse remote IP %q: %s\n", host, err)
 		return nil, false
 	}
