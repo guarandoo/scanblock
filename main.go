@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
-	"slices"
+	"sort"
 	"time"
 )
 
@@ -83,7 +83,7 @@ func New(ctx context.Context, next http.Handler, config *Config, name string) (h
 	if config.RememberSeconds == 0 {
 		config.RememberSeconds = DefaultRememberSeconds
 	}
-	slices.Sort(config.ExcludeStatusCodes)
+	sort.Ints(config.ExcludeStatusCodes)
 
 	// Log the instantiation of the plugin, including configuration.
 	fmt.Fprintf(os.Stdout, "creating scanblock plugin %q with config: %+v\n", name, config)
