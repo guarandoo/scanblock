@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"slices"
 	"time"
 )
 
@@ -49,6 +50,9 @@ type Config struct {
 
 	// A list of IP prefixes to exclude from blocking.
 	ExcludePrefixes []netip.Prefix
+
+	// The list of HTTP status codes to exclude from tracking.
+	ExcludeStatusCodes []int
 }
 
 // CreateConfig creates the default plugin configuration.
@@ -79,6 +83,7 @@ func New(ctx context.Context, next http.Handler, config *Config, name string) (h
 	if config.RememberSeconds == 0 {
 		config.RememberSeconds = DefaultRememberSeconds
 	}
+	slices.Sort(config.ExcludeStatusCodes)
 
 	// Log the instantiation of the plugin, including configuration.
 	fmt.Fprintf(os.Stdout, "creating scanblock plugin %q with config: %+v\n", name, config)
@@ -116,8 +121,9 @@ func (sb *ScanBlock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// If we receive an entry, we may continue with the request, but need to wrap
 	// the response writer in order to record the status code.
 	wrappedResponseWriter := &ResponseWriter{
-		ResponseWriter: w,
-		cacheEntry:     entry,
+		ResponseWriter:     w,
+		cacheEntry:         entry,
+		excludeStatusCodes: sb.config.ExcludeStatusCodes,
 	}
 
 	// Continue with next handler.

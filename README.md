@@ -36,4 +36,7 @@ RememberSeconds int
 
 // A list of IP prefixes to exclude from blocking.
 ExcludePrefixes []netip.Prefix
+
+// The list of HTTP status codes to exclude from tracking.
+ExcludeStatusCodes []int
 ```

@@ -26,3 +26,4 @@ testData:
   blockSeconds: 5
   rememberSeconds: 10
   excludePrefixes: []
+  excludeStatusCodes: []
