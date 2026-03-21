@@ -25,3 +25,4 @@ testData:
   playGames: false
   blockSeconds: 5
   rememberSeconds: 10
+  excludePrefixes: []
