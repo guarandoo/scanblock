@@ -2,7 +2,7 @@ package scanblock
 
 import (
 	"net/http"
-	"slices"
+	"sort"
 )
 
 // ResponseWriter is used to wrap given response writers.
@@ -15,7 +15,8 @@ type ResponseWriter struct {
 
 // WriteHeader adds custom handling to the wrapped WriterHeader method.
 func (rw *ResponseWriter) WriteHeader(code int) {
-	if _, found := slices.BinarySearch(rw.excludeStatusCodes, code); !found {
+	idx := sort.SearchInts(rw.excludeStatusCodes, code)
+	if found := idx < len(rw.excludeStatusCodes) && rw.excludeStatusCodes[idx] == code; !found {
 		rw.cacheEntry.ScanRequests.Add(1)
 	}
 
