@@ -49,7 +49,7 @@ type Config struct {
 	RememberSeconds int
 
 	// A list of IP prefixes to exclude from blocking.
-	ExcludePrefixes []netip.Prefix
+	ExcludePrefixes []string
 
 	// The list of HTTP status codes to exclude from tracking.
 	ExcludeStatusCodes []int
@@ -62,10 +62,11 @@ func CreateConfig() *Config {
 
 // ScanBlock is a scan blocking plugin.
 type ScanBlock struct {
-	next   http.Handler
-	name   string
-	config *Config
-	cache  *Cache
+	next            http.Handler
+	name            string
+	config          *Config
+	cache           *Cache
+	excludePrefixes []netip.Prefix
 }
 
 // New created a new plugin.
@@ -83,6 +84,16 @@ func New(ctx context.Context, next http.Handler, config *Config, name string) (h
 	if config.RememberSeconds == 0 {
 		config.RememberSeconds = DefaultRememberSeconds
 	}
+
+	excludePrefixes := []netip.Prefix{}
+	for _, p := range config.ExcludePrefixes {
+		prefix, err := netip.ParsePrefix(p)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse excluded prefix: %w", err)
+		}
+		excludePrefixes = append(excludePrefixes, prefix)
+	}
+
 	sort.Ints(config.ExcludeStatusCodes)
 
 	// Log the instantiation of the plugin, including configuration.
@@ -90,10 +101,11 @@ func New(ctx context.Context, next http.Handler, config *Config, name string) (h
 
 	// Return new plugin instance.
 	return &ScanBlock{
-		next:   next,
-		name:   name,
-		config: config,
-		cache:  NewCache(),
+		next:            next,
+		name:            name,
+		config:          config,
+		cache:           NewCache(),
+		excludePrefixes: excludePrefixes,
 	}, nil
 }
 
@@ -156,7 +168,7 @@ func (sb *ScanBlock) check(r *http.Request) (entry *CacheEntry, ok bool) {
 	}
 
 	remoteIP = remoteIP.Unmap()
-	for _, prefix := range sb.config.ExcludePrefixes {
+	for _, prefix := range sb.excludePrefixes {
 		if prefix.Contains(remoteIP) {
 			return nil, false
 		}
